@@ -17,10 +17,10 @@ class AccrueWallet : Fragment() {
     private var url: String? = null
     private var onAction: Map<AccrueAction, () -> Unit> = emptyMap()
     private var onSignInPerformed: ((AccrueSignInPayload) -> Unit)? = null
-    private var contextData: AccrueContextData = AccrueContextData()
+    private var contextData: AccrueContextData? = null
         set(value) {
             field = value
-            webView?.updateContextData(value)
+            value?.let { webView?.updateContextData(it) }
         }
     private var webView: AccrueWebView? = null
     private var provisioningMain: ProvisioningMain? = null
@@ -32,6 +32,7 @@ class AccrueWallet : Fragment() {
         private const val ARG_REDIRECTION_TOKEN = "com.accruesavings.androidsdk.AccrueWallet.ARG_REDIRECTION_TOKEN"
         private const val ARG_IS_SANDBOX = "com.accruesavings.androidsdk.AccrueWallet.ARG_IS_SANDBOX"
         private const val ARG_URL = "com.accruesavings.androidsdk.AccrueWallet.ARG_URL"
+        private const val ARG_CONTEXT_DATA = "com.accruesavings.androidsdk.AccrueWallet.ARG_CONTEXT_DATA"
 
         fun newInstance(
             merchantId: String,
@@ -148,7 +149,7 @@ class AccrueWallet : Fragment() {
         val accrueWebView = AccrueWebView(
             requireContext(),
             url = "about:blank",
-            contextData,
+            contextData ?: AccrueContextData(),
             onAction,
             onSignInPerformed = onSignInPerformed,
             shouldLoadImmediately = false
@@ -270,6 +271,7 @@ class AccrueWallet : Fragment() {
         redirectionToken?.let { outState.putString(ARG_REDIRECTION_TOKEN, it) }
         outState.putBoolean(ARG_IS_SANDBOX, isSandbox)
         url?.let { outState.putString(ARG_URL, it) }
+        contextData?.let { outState.putBundle(ARG_CONTEXT_DATA, it.toBundle()) }
     }
 
     private fun restoreConfiguration(bundle: Bundle?) {
@@ -284,6 +286,9 @@ class AccrueWallet : Fragment() {
         }
         if (bundle.containsKey(ARG_URL)) {
             url = bundle.getString(ARG_URL)
+        }
+        if (contextData == null) {
+            contextData = bundle.getBundle(ARG_CONTEXT_DATA)?.toAccrueContextData()
         }
     }
 }
